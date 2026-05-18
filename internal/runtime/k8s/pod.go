@@ -283,6 +283,25 @@ func buildPod(name string, cfg runtime.Config, p *Provider) (*corev1.Pod, error)
 		})
 	}
 
+	// Extra PVC volume mounts from operator config.
+	for _, m := range p.extraVolumeMounts {
+		mainVolMounts = append(mainVolMounts, corev1.VolumeMount{
+			Name:      m.Name,
+			MountPath: m.MountPath,
+			ReadOnly:  m.ReadOnly,
+			SubPath:   m.SubPath,
+		})
+		volumes = append(volumes, corev1.Volume{
+			Name: m.Name,
+			VolumeSource: corev1.VolumeSource{
+				PersistentVolumeClaim: &corev1.PersistentVolumeClaimVolumeSource{
+					ClaimName: m.PVCName,
+					ReadOnly:  m.ReadOnly,
+				},
+			},
+		})
+	}
+
 	// Resources.
 	resources, err := buildResources(p)
 	if err != nil {

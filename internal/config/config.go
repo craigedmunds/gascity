@@ -1316,6 +1316,23 @@ type K8sConfig struct {
 	// Prebaked skips init container staging and EmptyDir volumes when true.
 	// Use with images built by `gc build-image` that have city content baked in.
 	Prebaked bool `toml:"prebaked,omitempty"`
+	// VolumeMounts declares additional PVC volume mounts for agent pods.
+	// Each entry adds a PersistentVolumeClaim volume and corresponding mount.
+	VolumeMounts []K8sVolumeMount `toml:"volume_mounts,omitempty"`
+}
+
+// K8sVolumeMount declares a PVC to mount into agent pods.
+type K8sVolumeMount struct {
+	// Name is the volume name (used internally in the pod spec).
+	Name string `toml:"name"`
+	// PVCName is the PersistentVolumeClaim name to mount.
+	PVCName string `toml:"pvc_name"`
+	// MountPath is the path inside the container where the PVC is mounted.
+	MountPath string `toml:"mount_path"`
+	// ReadOnly mounts the volume as read-only when true.
+	ReadOnly bool `toml:"read_only,omitempty"`
+	// SubPath mounts only a specific sub-path of the PVC.
+	SubPath string `toml:"sub_path,omitempty"`
 }
 
 // MailConfig holds mail provider settings.

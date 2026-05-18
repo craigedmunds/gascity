@@ -43,8 +43,17 @@ type Provider struct {
 	tolerations        []corev1.Toleration // GC_K8S_TOLERATIONS (JSON)
 	affinity           *corev1.Affinity    // GC_K8S_AFFINITY (JSON)
 	priorityClassName  string              // GC_K8S_PRIORITY_CLASS_NAME
+	extraVolumeMounts  []extraVolumeMount  // GC_K8S_VOLUME_MOUNTS (JSON)
 	postStartSettle    time.Duration       // settle time before post-start liveness check
 	stderr             io.Writer           // warning output (default os.Stderr)
+}
+
+type extraVolumeMount struct {
+	Name      string `json:"name"`
+	PVCName   string `json:"pvc_name"`
+	MountPath string `json:"mount_path"`
+	ReadOnly  bool   `json:"read_only,omitempty"`
+	SubPath   string `json:"sub_path,omitempty"`
 }
 
 type schedulingFields struct {
@@ -95,6 +104,13 @@ func NewProvider() (*Provider, error) {
 		return nil, err
 	}
 
+	var extraMounts []extraVolumeMount
+	if v := os.Getenv("GC_K8S_VOLUME_MOUNTS"); v != "" {
+		if err := json.Unmarshal([]byte(v), &extraMounts); err != nil {
+			return nil, fmt.Errorf("parsing GC_K8S_VOLUME_MOUNTS: %w", err)
+		}
+	}
+
 	return &Provider{
 		ops: &realK8sOps{
 			clientset:  clientset,
@@ -118,6 +134,7 @@ func NewProvider() (*Provider, error) {
 		tolerations:        scheduling.tolerations,
 		affinity:           scheduling.affinity,
 		priorityClassName:  scheduling.priorityClassName,
+		extraVolumeMounts:  extraMounts,
 	}, nil
 }
 
