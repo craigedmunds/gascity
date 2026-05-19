@@ -141,3 +141,63 @@ func TestBuildPod_ClonesSchedulingFields(t *testing.T) {
 		t.Fatalf("provider affinity value mutated to %q", values[0])
 	}
 }
+
+func TestBuildPod_ExtraVolumeMounts(t *testing.T) {
+	p := newProviderWithOps(newFakeK8sOps())
+	p.extraVolumeMounts = []extraVolumeMount{
+		{Name: "shared-state", PVCName: "workspace-auth", MountPath: "/workspace/auth", ReadOnly: true},
+		{Name: "workspace-data", PVCName: "workspace-data", MountPath: "/workspace/data"},
+	}
+	pod, err := buildPod("test-session", runtime.Config{Command: "/bin/bash"}, p)
+	if err != nil {
+		t.Fatalf("buildPod: %v", err)
+	}
+	// Check volumes
+	foundAuth := false
+	foundData := false
+	for _, v := range pod.Spec.Volumes {
+		if v.Name == "shared-state" && v.PersistentVolumeClaim != nil && v.PersistentVolumeClaim.ClaimName == "workspace-auth" {
+			foundAuth = true
+		}
+		if v.Name == "workspace-data" && v.PersistentVolumeClaim != nil && v.PersistentVolumeClaim.ClaimName == "workspace-data" {
+			foundData = true
+		}
+	}
+	if !foundAuth {
+		t.Error("expected shared-state PVC volume")
+	}
+	if !foundData {
+		t.Error("expected workspace-data PVC volume")
+	}
+	// Check mounts
+	container := pod.Spec.Containers[0]
+	foundAuthMount := false
+	foundDataMount := false
+	for _, m := range container.VolumeMounts {
+		if m.Name == "shared-state" && m.MountPath == "/workspace/auth" && m.ReadOnly {
+			foundAuthMount = true
+		}
+		if m.Name == "workspace-data" && m.MountPath == "/workspace/data" && !m.ReadOnly {
+			foundDataMount = true
+		}
+	}
+	if !foundAuthMount {
+		t.Error("expected shared-state volume mount at /workspace/auth (readOnly)")
+	}
+	if !foundDataMount {
+		t.Error("expected workspace-data volume mount at /workspace/data")
+	}
+}
+
+func TestBuildPod_NoExtraVolumeMounts_NoBehaviorChange(t *testing.T) {
+	p := newProviderWithOps(newFakeK8sOps())
+	pod, err := buildPod("test-session", runtime.Config{Command: "/bin/bash"}, p)
+	if err != nil {
+		t.Fatalf("buildPod: %v", err)
+	}
+	for _, v := range pod.Spec.Volumes {
+		if v.PersistentVolumeClaim != nil {
+			t.Errorf("unexpected PVC volume %q when no extra mounts configured", v.Name)
+		}
+	}
+}

@@ -1326,11 +1326,50 @@
         "prebaked": {
           "type": "boolean",
           "description": "Prebaked skips init container staging and EmptyDir volumes when true.\nUse with images built by `gc build-image` that have city content baked in."
+        },
+        "volume_mounts": {
+          "items": {
+            "$ref": "#/$defs/K8sVolumeMount"
+          },
+          "type": "array",
+          "description": "VolumeMounts declares additional PVC volume mounts for agent pods.\nEach entry adds a PersistentVolumeClaim volume and corresponding mount."
         }
       },
       "additionalProperties": false,
       "type": "object",
       "description": "K8sConfig holds native K8s session provider settings."
+    },
+    "K8sVolumeMount": {
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Name is the volume name (used internally in the pod spec)."
+        },
+        "pvc_name": {
+          "type": "string",
+          "description": "PVCName is the PersistentVolumeClaim name to mount."
+        },
+        "mount_path": {
+          "type": "string",
+          "description": "MountPath is the path inside the container where the PVC is mounted."
+        },
+        "read_only": {
+          "type": "boolean",
+          "description": "ReadOnly mounts the volume as read-only when true."
+        },
+        "sub_path": {
+          "type": "string",
+          "description": "SubPath mounts only a specific sub-path of the PVC."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "pvc_name",
+        "mount_path"
+      ],
+      "description": "K8sVolumeMount declares a PVC to mount into agent pods."
     },
     "MailConfig": {
       "properties": {

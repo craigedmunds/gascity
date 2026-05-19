@@ -358,6 +358,19 @@ K8sConfig holds native K8s session provider settings.
 | `cpu_limit` | string |  | `2` | CPULimit is the pod CPU limit. Default: "2". |
 | `mem_limit` | string |  | `4Gi` | MemLimit is the pod memory limit. Default: "4Gi". |
 | `prebaked` | boolean |  |  | Prebaked skips init container staging and EmptyDir volumes when true. Use with images built by `gc build-image` that have city content baked in. |
+| `volume_mounts` | []K8sVolumeMount |  |  | VolumeMounts declares additional PVC volume mounts for agent pods. Each entry adds a PersistentVolumeClaim volume and corresponding mount. |
+
+## K8sVolumeMount
+
+K8sVolumeMount declares a PVC to mount into agent pods.
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `name` | string | **yes** |  | Name is the volume name (used internally in the pod spec). |
+| `pvc_name` | string | **yes** |  | PVCName is the PersistentVolumeClaim name to mount. |
+| `mount_path` | string | **yes** |  | MountPath is the path inside the container where the PVC is mounted. |
+| `read_only` | boolean |  |  | ReadOnly mounts the volume as read-only when true. |
+| `sub_path` | string |  |  | SubPath mounts only a specific sub-path of the PVC. |
 
 ## MailConfig
 
